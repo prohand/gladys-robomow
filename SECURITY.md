@@ -19,6 +19,9 @@ Include, when you can:
 - what an attacker can do, and the steps to reproduce it;
 - the log lines that help (remove tokens, passwords and addresses first).
 
+Never post the e-mail or password of your Robomow account: the integration
+never logs them, and nobody needs them to investigate.
+
 The fix ships as a new version of the integration, and the advisory is published
 once users can update.
 

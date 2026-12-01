@@ -2,76 +2,142 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
 import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { buildDiscoveredDevices } from '../src/devices/index.js';
-import { simulateLanSession } from '../src/devices/plug.js';
-import { DEMO_STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
-import { normalizeConfig } from '../src/config.js';
+import { createApp } from '../src/app.js';
+import { MOWER_FEATURES, mowerIds } from '../src/devices/mower.js';
+import { RobomowApiError } from '../src/robomow/client.js';
+import { MOWER_STATUS_WIDGET } from '../src/widgets.js';
+import {
+  CREDENTIALS,
+  MOWERS,
+  OTHER_SERIAL,
+  SERIAL,
+  createFakeClient,
+  dashboard,
+} from './helpers.js';
 
-const gladys = createFakeGladys();
-const config = normalizeConfig();
-const demoStatus = WIDGETS[DEMO_STATUS_WIDGET];
+async function setup({ config = CREDENTIALS, client = createFakeClient(), created = false } = {}) {
+  const ids = mowerIds(createFakeGladys(), SERIAL);
+  const devices = created ? [{ name: 'My mower', external_id: ids.device, features: [] }] : [];
+  const gladys = createFakeGladys({ config, devices });
+  createApp(gladys, { createClient: () => client });
+  await gladys.connect();
+  return { gladys, client, ids };
+}
 
-// What the SDK passes to onWidgetGet, plus the config index.js adds.
-const getContent = (cfg = config) =>
-  demoStatus.get(gladys, { settings: {}, language: 'en', units: 'metric', config: cfg });
+const getContent = async (gladys, settings = {}) => {
+  const ack = await gladys.fake.widgetGet(MOWER_STATUS_WIDGET, {
+    settings,
+    language: 'fr',
+    units: 'metric',
+  });
+  assert.equal(ack.success, true, ack.error);
+  return ack.data.content;
+};
 
-test('the demo_status content is rendered exactly as sent', async () => {
+const textOf = (content) => content.components.find((c) => c.type === 'text')?.text;
+
+test('the mower_status content is rendered exactly as sent', async () => {
+  const client = createFakeClient({
+    dashboards: { [SERIAL]: dashboard({ state: 4, battery: 81, next: '2026-06-01T09:00:00' }) },
+  });
+  const { gladys } = await setup({ client });
+  const content = await getContent(gladys);
   // [] = nothing the core would drop, truncate or trim to the content budget.
-  assert.deepEqual(validateWidgetContent(await getContent()), []);
+  assert.deepEqual(validateWidgetContent(content), []);
+
+  const status = content.components.find((c) => c.type === 'status');
+  assert.deepEqual(
+    status.items.map((item) => item.value.fr ?? item.value),
+    ['Tonte', 'Aucune', '2026-06-01 09:00'],
+  );
+  const buttons = content.components.filter((c) => c.type === 'button');
+  assert.deepEqual(
+    buttons.map((button) => button.action.key),
+    ['start', 'stop', 'return_to_base'],
+  );
+  const tile = content.components.find((c) => c.type === 'value');
+  assert.equal(tile.value, 81, 'the mower is not added yet: the last value read');
 });
 
-test('the degraded plug connection content is valid too', async () => {
-  simulateLanSession(false);
-  try {
-    const content = await getContent();
-    assert.deepEqual(validateWidgetContent(content), []);
-    const status = content.components.find((component) => component.type === 'status');
-    assert.ok(
-      status.items.some((item) => item.color === 'warning'),
-      'degraded shows a warning',
+test('once the mower is added, the battery tile is live', async () => {
+  const { gladys, ids } = await setup({ created: true });
+  const content = await getContent(gladys, { device: ids.device });
+  assert.deepEqual(validateWidgetContent(content), []);
+  const tile = content.components.find((c) => c.type === 'value');
+  assert.equal(tile.device_feature, ids.feature(MOWER_FEATURES.BATTERY));
+  assert.equal(content.components.find((c) => c.variant === 'heading').text, 'My mower');
+});
+
+test('the buttons run the commands and answer with a toast', async () => {
+  const { gladys, client } = await setup();
+  const content = await getContent(gladys);
+  for (const button of content.components.filter((c) => c.type === 'button')) {
+    const ack = await gladys.fake.widgetAction(
+      MOWER_STATUS_WIDGET,
+      button.action.key,
+      button.action.params,
+      { settings: {} },
     );
-  } finally {
-    simulateLanSession(true);
+    assert.equal(ack.success, true, ack.error);
+    assert.ok(ack.data.message?.fr ?? ack.data.fr, 'a French toast');
   }
+  assert.deepEqual(client.calls, [
+    ['start', SERIAL],
+    ['stop', SERIAL],
+    ['return_to_base', SERIAL],
+  ]);
 });
 
-test('the live tiles reference features the integration publishes', async () => {
-  const featureIds = new Set(
-    buildDiscoveredDevices(gladys, config).flatMap((device) =>
-      device.features.map((feature) => feature.external_id),
-    ),
+test('an unknown widget action is refused', async () => {
+  const { gladys, client } = await setup();
+  const ack = await gladys.fake.widgetAction(
+    MOWER_STATUS_WIDGET,
+    'self_destruct',
+    { mower: SERIAL },
+    { settings: {} },
   );
-  const liveTiles = (await getContent()).components.filter((c) => c.device_feature);
-  assert.ok(liveTiles.length > 0, 'the template demonstrates a device-bound tile');
-  for (const tile of liveTiles) {
-    assert.ok(featureIds.has(tile.device_feature), `unknown feature ${tile.device_feature}`);
-  }
+  assert.equal(ack.success, false);
+  assert.deepEqual(client.calls, []);
 });
 
-test('every button action of the content is handled and answers a short toast', async () => {
-  const buttons = (await getContent()).components.filter((c) => c.type === 'button' && c.action);
-  assert.ok(buttons.length > 0, 'the template demonstrates a widget action');
-  for (const { action } of buttons) {
-    const message = await demoStatus.action(gladys, {
-      actionKey: action.key,
-      params: action.params ?? {},
-      settings: {},
-      config,
-    });
-    assert.ok(message.en, 'the toast carries at least the mandatory `en` text');
-    assert.ok(message.en.length <= 200, 'toasts are capped at 200 characters');
-  }
+test('without credentials, the widget says what to do', async () => {
+  const { gladys } = await setup({ config: {} });
+  const content = await getContent(gladys);
+  assert.deepEqual(validateWidgetContent(content), []);
+  assert.match(textOf(content).en, /e-mail and password/);
 });
 
-test('an unknown widget action fails, so the user sees the error', async () => {
-  await assert.rejects(
-    demoStatus.action(gladys, { actionKey: 'unknown', params: {}, settings: {}, config }),
-    /Unknown widget action/,
-  );
+test('with several mowers and none chosen, the widget asks to choose', async () => {
+  const client = createFakeClient({
+    mowers: [...MOWERS, { serial: OTHER_SERIAL, name: 'Back lawn', model: 'RS630' }],
+  });
+  const { gladys } = await setup({ client });
+  const content = await getContent(gladys);
+  assert.match(textOf(content).en, /Choose a mower/);
 });
 
-test('refreshWidgets nudges every widget', () => {
-  const fresh = createFakeGladys();
-  refreshWidgets(fresh);
-  assert.deepEqual(fresh.fake.widgetRefreshes, Object.keys(WIDGETS));
+test('an unreachable cloud shows a message, not a broken widget', async () => {
+  const client = createFakeClient({
+    dashboards: { [SERIAL]: new RobomowApiError('Cannot reach the Robomow cloud') },
+  });
+  const { gladys } = await setup({ client });
+  const content = await getContent(gladys);
+  assert.deepEqual(validateWidgetContent(content), []);
+  assert.match(textOf(content).en, /Cannot reach the Robomow cloud/);
+});
+
+test('a status change read by a poll nudges the widget', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'] });
+  const { gladys, client, ids } = await setup({ created: true });
+  const before = gladys.fake.widgetRefreshes.length;
+  await gladys.fake.poll({ external_id: ids.device });
+  assert.ok(gladys.fake.widgetRefreshes.length > before, 'first read');
+  const afterFirst = gladys.fake.widgetRefreshes.length;
+  t.mock.timers.tick(300_000);
+  await gladys.fake.poll({ external_id: ids.device });
+  assert.equal(gladys.fake.widgetRefreshes.length, afterFirst, 'unchanged, no nudge');
+  client.dashboards[SERIAL] = dashboard({ state: 3 });
+  t.mock.timers.tick(300_000);
+  await gladys.fake.poll({ external_id: ids.device });
+  assert.ok(gladys.fake.widgetRefreshes.length > afterFirst, 'changed, nudged');
 });

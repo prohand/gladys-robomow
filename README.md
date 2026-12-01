@@ -1,8 +1,10 @@
 # Robomow
 
-Robots tondeuses Robomow
+Control your Robomow robotic mowers from [Gladys Assistant](https://gladysassistant.com): battery, activity, last stop reason, start / stop mowing and return to base, through the Robomow cloud (the account of the Robomow mobile app).
 
-_Intégration Robomow pour Gladys Assistant._
+_Pilotez vos tondeuses robots Robomow depuis Gladys Assistant._
+
+Unofficial: Robomow publishes no API documentation; the integration uses the cloud endpoints of the Robomow mobile app, like the community Home Assistant integrations.
 
 An external integration for [Gladys Assistant](https://gladysassistant.com), built with the official SDK [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js) (`^0.16.1`), from the [official JavaScript template](https://github.com/GladysAssistant/integration-template-js).
 

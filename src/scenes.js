@@ -1,41 +1,57 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
+// Scene actions (manifest `scene_actions`, SDK v0.14+, Gladys 5.1+).
 //
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
-// `gladys.onSceneAction(key, ...)`.
+// Each handler is keyed by the action `key` of the manifest; index.js
+// registers it with `gladys.onSceneAction(key, ...)`. It receives the RESOLVED
+// fields and resolves the declared `outputs` (scalars only). Throwing fails
+// this action only: the scene logs it and continues.
 //
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
-//
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// The scene TRIGGERS are fired by the service when a poll observes a
+// transition (see src/service.js, SCENE_TRIGGERS). An action never fires one:
+// a scene bound to that event would loop through the integration.
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
+import { MOWER_COMMANDS } from './service.js';
 
 const logger = createLogger({ name: 'scenes' });
 
+function serialOf(service, fields) {
+  const serial = service.resolveSerial(fields.device);
+  if (!serial) {
+    throw new Error('Choose the Robomow mower this action targets');
+  }
+  return serial;
+}
+
+function commandAction(command) {
+  return async (service, { fields }) => {
+    const serial = serialOf(service, fields);
+    logger.info(`Scene action ${command} <- mower ${serial}`);
+    await service.command(serial, command);
+    return { sent: true };
+  };
+}
+
 export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
+  start_mowing: commandAction(MOWER_COMMANDS.START),
+  stop_mowing: commandAction(MOWER_COMMANDS.STOP),
+  return_to_base: commandAction(MOWER_COMMANDS.RETURN_TO_BASE),
+
+  // Read the mower now, so the following actions of the scene can gate on
+  // fresh values (a scene action is never a condition: it returns outputs).
+  async get_status(service, { fields }) {
+    const serial = serialOf(service, fields);
+    logger.info(`Scene action get_status <- mower ${serial}`);
+    const status = (await service.refresh(serial)) ?? service.status(serial);
+    if (!status) {
+      throw new Error('The mower is busy with another Robomow session, retry later');
+    }
+    return {
+      state: status.state,
+      mowing: status.mowing,
+      battery: status.battery,
+      stop_reason: status.stopReason,
+    };
   },
 };

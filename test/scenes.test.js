@@ -2,92 +2,97 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { DEVICE_BLUEPRINTS } from '../src/devices/index.js';
-import { MOTION_DETECTED_TRIGGER, motionSensor } from '../src/devices/motionSensor.js';
-import { SCENE_ACTIONS } from '../src/scenes.js';
-import { normalizeConfig } from '../src/config.js';
+import { createApp } from '../src/app.js';
+import { mowerIds } from '../src/devices/mower.js';
+import { RobomowApiError } from '../src/robomow/client.js';
+import {
+  CREDENTIALS,
+  MOWERS,
+  OTHER_SERIAL,
+  SERIAL,
+  createFakeClient,
+  dashboard,
+} from './helpers.js';
 
 const manifest = JSON.parse(
   await readFile(new URL('../gladys-assistant-integration.json', import.meta.url), 'utf8'),
 );
-const config = normalizeConfig();
+const outputsOf = (key) =>
+  manifest.scene_actions.find((action) => action.key === key).outputs.map((output) => output.key);
 
-const declarationOf = (list, key) => manifest[list].find((entry) => entry.key === key);
-const keysOf = (list) => (list ?? []).map((entry) => entry.key);
-const deviceIdOf = (gladys, key) =>
-  DEVICE_BLUEPRINTS.find((bp) => bp.key === key).deviceExternalId(gladys);
+async function setup(client = createFakeClient()) {
+  const gladys = createFakeGladys({ config: CREDENTIALS });
+  createApp(gladys, { createClient: () => client });
+  await gladys.connect();
+  return { gladys, client, device: mowerIds(gladys, SERIAL).device };
+}
 
-// Let the async interval callback run to completion.
-const flush = () => new Promise((resolve) => setImmediate(resolve));
-
-test('the motion sensor fires one motion_detected event per detection, none on the clear', async (t) => {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
-  const gladys = createFakeGladys();
-  const stopPush = motionSensor.startPush(gladys, config);
-  try {
-    t.mock.timers.tick(60_000);
-    await flush();
-    assert.equal(gladys.fake.sceneEvents.length, 1, 'one detection, one event');
-    assert.equal(gladys.fake.sceneEvents[0].key, MOTION_DETECTED_TRIGGER);
-    assert.equal(gladys.fake.states.at(-1).state, 1, 'the state is still published');
-
-    t.mock.timers.tick(10_000);
-    await flush();
-    assert.equal(gladys.fake.states.at(-1).state, 0, 'the detection is cleared');
-    assert.equal(gladys.fake.sceneEvents.length, 1, 'the clear fires no event');
-  } finally {
-    stopPush();
+test('start_mowing, stop_mowing and return_to_base send their command', async () => {
+  const { gladys, client, device } = await setup();
+  for (const key of ['start_mowing', 'stop_mowing', 'return_to_base']) {
+    const ack = await gladys.fake.sceneAction(key, { device });
+    assert.deepEqual(ack, { success: true, data: { outputs: { sent: true } } }, key);
+    assert.deepEqual(Object.keys(ack.data.outputs), outputsOf(key), `${key}: declared outputs`);
   }
+  assert.deepEqual(client.calls, [
+    ['start', SERIAL],
+    ['stop', SERIAL],
+    ['return_to_base', SERIAL],
+  ]);
 });
 
-test('motion_detected data only carries keys the trigger declares', async (t) => {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
-  const gladys = createFakeGladys();
-  const stopPush = motionSensor.startPush(gladys, config);
-  try {
-    t.mock.timers.tick(60_000);
-    await flush();
-  } finally {
-    stopPush();
-  }
-  const [{ data }] = gladys.fake.sceneEvents;
-  const trigger = declarationOf('scene_triggers', MOTION_DETECTED_TRIGGER);
-  // The core keeps the `fields` keys (filters) and the `variables` keys
-  // (exposed to the scene): any other key would be silently dropped.
-  const declared = [...keysOf(trigger.fields), ...keysOf(trigger.variables)];
-  for (const [key, value] of Object.entries(data)) {
-    assert.ok(declared.includes(key), `data.${key} is not declared, the core would drop it`);
-    assert.ok(value === null || typeof value !== 'object', `data.${key} must be a primitive`);
-  }
-  // A `"source": "devices"` filter stores a device external_id.
-  assert.equal(data.device, deviceIdOf(gladys, 'motion-sensor'));
-  const targets = trigger.fields.find((field) => field.key === 'target').options;
-  assert.ok(
-    targets.some((option) => option.value === data.target),
-    `data.target "${data.target}" must be one of the filter options`,
-  );
+test('with a single mower on the account, the device field may stay empty', async () => {
+  const { gladys, client } = await setup();
+  await gladys.fake.sceneAction('start_mowing', {});
+  assert.deepEqual(client.calls, [['start', SERIAL]]);
 });
 
-test('identify_device signals the chosen device and returns the declared outputs', async () => {
-  const gladys = createFakeGladys();
-  const outputs = await SCENE_ACTIONS.identify_device(gladys, {
-    fields: { device: deviceIdOf(gladys, 'light') },
-    config,
+test('with several mowers, an empty device field fails the action', async () => {
+  const client = createFakeClient({
+    mowers: [...MOWERS, { serial: OTHER_SERIAL, name: 'Back lawn', model: 'RS630' }],
   });
-  assert.deepEqual(outputs, { signalled: true });
-  const declared = keysOf(declarationOf('scene_actions', 'identify_device').outputs);
-  for (const key of Object.keys(outputs)) {
-    assert.ok(declared.includes(key), `output "${key}" is not declared, the core would drop it`);
-  }
+  const { gladys } = await setup(client);
+  const ack = await gladys.fake.sceneAction('start_mowing', {});
+  assert.equal(ack.success, false);
+  assert.match(ack.error, /Choose the Robomow mower/);
+  assert.deepEqual(client.calls, []);
 });
 
-test('identify_device reports a device that cannot signal itself through its output', async () => {
-  // Not a failure: a scene action is never a condition, the scene author
-  // gates the following actions on the output instead.
-  const gladys = createFakeGladys();
-  const outputs = await SCENE_ACTIONS.identify_device(gladys, {
-    fields: { device: deviceIdOf(gladys, 'weather-station') },
-    config,
+test('get_status reads the mower and returns the declared outputs', async () => {
+  const client = createFakeClient({
+    dashboards: { [SERIAL]: dashboard({ state: 4, battery: 64, stopReason: 53 }) },
   });
-  assert.deepEqual(outputs, { signalled: false });
+  const { gladys, device } = await setup(client);
+  const ack = await gladys.fake.sceneAction('get_status', { device });
+  assert.deepEqual(ack, {
+    success: true,
+    data: {
+      outputs: { state: 'mowing', mowing: true, battery: 64, stop_reason: 'low_battery' },
+    },
+  });
+  assert.deepEqual(Object.keys(ack.data.outputs).sort(), outputsOf('get_status').sort());
+});
+
+test('a scene action never fires a scene trigger', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'] });
+  const { gladys, client, device } = await setup();
+  await gladys.fake.poll({ external_id: device });
+  client.dashboards[SERIAL] = dashboard({ state: 4 });
+  await gladys.fake.sceneAction('get_status', { device });
+  client.dashboards[SERIAL] = new RobomowApiError('Cannot reach the Robomow cloud');
+  await gladys.fake.sceneAction('get_status', { device });
+  await gladys.fake.sceneAction('start_mowing', { device });
+  // A scene bound to an event fired by an action would loop.
+  assert.deepEqual(gladys.fake.sceneEvents, []);
+});
+
+test('a busy mower fails start_mowing with an explanation', async () => {
+  const client = createFakeClient();
+  client.startMowing = async () => {
+    throw new RobomowApiError('DeviceActiveSession', { code: 30 });
+  };
+  const { gladys, device } = await setup(client);
+  const ack = await gladys.fake.sceneAction('start_mowing', { device });
+  assert.equal(ack.success, false);
+  assert.match(ack.error, /busy with another Robomow session/);
 });

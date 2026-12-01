@@ -13,5 +13,19 @@ the notes of the version's GitHub Release.
 ### Added
 
 - First version of the Robomow integration, created from the Gladys JavaScript template.
+- Connection to the Robomow cloud with the e-mail and password of the Robomow app account, and a "Test the connection" button.
+- One device per mower of the account: battery, activity, last stop reason, a mowing switch (start / stop) and a return-to-base button, read at the chosen refresh interval.
+- Scene triggers: mower activity changed, mower problem (stuck, no wire signal, failure), Robomow cloud unreachable.
+- Scene actions: start mowing, stop the mower, return to base, read the mower status.
+- "Robomow mower" dashboard widget: battery, activity, last stop reason, next mowing, with start, stop and return buttons.
+- Documentation in English, French, German and Spanish, and a cover image.
+
+### Changed
+
+- `@gladysassistant/integration-sdk` checked at its latest version (0.16.1).
+
+### Removed
+
+- The template examples (demo devices, Open-Meteo weather driver) and their manifest entries, tests and documentation.
 
 [Unreleased]: https://github.com/prohand/gladys-robomow/commits/main
