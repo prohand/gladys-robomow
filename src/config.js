@@ -10,22 +10,30 @@
 // rest of the code never has to deal with `undefined`.
 // -----------------------------------------------------------------------------
 
+// Shortest refresh interval accepted: the Robomow cloud is not ours to hammer,
+// and Gladys polls at most once a minute anyway.
+export const MIN_POLL_FREQUENCY = 60;
+export const MAX_POLL_FREQUENCY = 3600;
+
 // Defaults: they MUST stay consistent with the `default` values declared in the
 // `config_schema` of the manifest.
 export const DEFAULT_CONFIG = {
-  latitude: 48.8566, // Paris
-  longitude: 2.3522,
-  unit: 'celsius', // 'celsius' | 'fahrenheit'
-  // Seconds between two reads of the polled sensors. Gladys polls at most once
-  // a minute: slower intervals are applied by skipping polls (see
-  // createPoller in src/devices/index.js).
+  // Credentials of the Robomow app account (no default value in the manifest).
+  email: '',
+  password: '',
+  // Seconds between two reads of a mower. Gladys polls at most once a minute:
+  // slower intervals are applied by skipping polls (see createPoller in
+  // src/devices/index.js).
   poll_frequency: 300,
-  // Reserved key (NOT in config_schema): because the manifest declares both
-  // 'local' and 'cloud' in its `transports` field, Gladys shows a standard
-  // "Prefer the local connection" toggle and sends the user's choice here.
-  // Read-only for the integration; defaults to true.
-  GLADYS_PREFER_LOCAL: true,
 };
+
+function clampPollFrequency(raw) {
+  const value = Number(raw);
+  if (!Number.isFinite(value)) {
+    return DEFAULT_CONFIG.poll_frequency;
+  }
+  return Math.min(MAX_POLL_FREQUENCY, Math.max(MIN_POLL_FREQUENCY, value));
+}
 
 /**
  * Merge the user config with the defaults.
@@ -35,11 +43,15 @@ export function normalizeConfig(raw = {}) {
   return {
     ...DEFAULT_CONFIG,
     ...raw,
-    // Force the types: config may arrive as strings from a form.
-    latitude: Number(raw.latitude ?? DEFAULT_CONFIG.latitude),
-    longitude: Number(raw.longitude ?? DEFAULT_CONFIG.longitude),
-    poll_frequency: Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency),
-    // The preference is a boolean; anything but an explicit false means true.
-    GLADYS_PREFER_LOCAL: raw.GLADYS_PREFER_LOCAL !== false,
+    // The account e-mail is matched case-insensitively by the Robomow cloud, but
+    // a stray space pasted with it is not.
+    email: typeof raw.email === 'string' ? raw.email.trim() : DEFAULT_CONFIG.email,
+    password: typeof raw.password === 'string' ? raw.password : DEFAULT_CONFIG.password,
+    poll_frequency: clampPollFrequency(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency),
   };
+}
+
+/** True when the user filled in what the cloud login needs. */
+export function hasCredentials(config) {
+  return Boolean(config.email) && Boolean(config.password);
 }

@@ -3,79 +3,99 @@
   "type": "device",
   "name": "Robomow",
   "description": {
-    "en": "Robots tondeuses Robomow",
-    "fr": "Intégration Robomow pour Gladys Assistant.",
-    "de": "Robomow-Integration für Gladys Assistant.",
-    "es": "Integración de Robomow para Gladys Assistant."
+    "en": "Control your Robomow robotic mowers: battery, activity, start, stop and return to base.",
+    "fr": "Pilotez vos tondeuses robots Robomow : batterie, activité, tonte et retour à la base.",
+    "de": "Steuern Sie Ihre Robomow-Mähroboter: Akku, Aktivität, Mähen und Rückkehr zur Station.",
+    "es": "Controle sus robots cortacésped Robomow: batería, actividad, corte y vuelta a la base."
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/prohand/gladys-robomow:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-robomow/main/cover.png",
   "categories": ["appliances"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Robomow account",
+        "fr": "Compte Robomow",
+        "de": "Robomow-Konto",
+        "es": "Cuenta Robomow"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Enter the e-mail and password you use in the Robomow mobile app. Your mowers must be connected to the Robomow cloud (Wi-Fi or cellular module) and paired with this account. Gladys reads them from the Robomow cloud: no local connection is needed.",
+        "fr": "Saisissez l'e-mail et le mot de passe que vous utilisez dans l'application mobile Robomow. Vos tondeuses doivent être connectées au cloud Robomow (module Wi-Fi ou cellulaire) et associées à ce compte. Gladys les lit depuis le cloud Robomow : aucune connexion locale n'est nécessaire.",
+        "de": "Geben Sie die E-Mail und das Passwort ein, die Sie in der mobilen Robomow-App verwenden. Ihre Mäher müssen mit der Robomow-Cloud verbunden (WLAN- oder Mobilfunkmodul) und mit diesem Konto gekoppelt sein. Gladys liest sie aus der Robomow-Cloud: Eine lokale Verbindung ist nicht nötig.",
+        "es": "Introduzca el correo y la contraseña que usa en la aplicación móvil Robomow. Sus cortacéspedes deben estar conectados a la nube de Robomow (módulo Wi-Fi o celular) y vinculados a esta cuenta. Gladys los lee desde la nube de Robomow: no se necesita conexión local."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://www.robomow.com",
+          "label": {
+            "en": "Robomow website",
+            "fr": "Site de Robomow",
+            "de": "Robomow-Website",
+            "es": "Sitio web de Robomow"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "email",
+      "type": "string",
+      "label": {
+        "en": "E-mail",
+        "fr": "E-mail",
+        "de": "E-Mail",
+        "es": "Correo electrónico"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "E-mail of your Robomow app account.",
+        "fr": "E-mail de votre compte de l'application Robomow.",
+        "de": "E-Mail Ihres Robomow-App-Kontos.",
+        "es": "Correo de su cuenta de la aplicación Robomow."
+      },
+      "placeholder": {
+        "en": "e.g. me@example.com",
+        "fr": "ex. moi@exemple.fr",
+        "de": "z. B. ich@beispiel.de",
+        "es": "p. ej. yo@ejemplo.es"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "description": {
+        "en": "Password of your Robomow app account.",
+        "fr": "Mot de passe de votre compte de l'application Robomow.",
+        "de": "Passwort Ihres Robomow-App-Kontos.",
+        "es": "Contraseña de su cuenta de la aplicación Robomow."
+      },
+      "required": true
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often each mower is read from the Robomow cloud, in seconds (one minute minimum).",
+        "fr": "Fréquence de lecture de chaque tondeuse dans le cloud Robomow, en secondes (une minute minimum).",
+        "de": "Wie oft jeder Mäher aus der Robomow-Cloud gelesen wird, in Sekunden (mindestens eine Minute).",
+        "es": "Frecuencia de lectura de cada cortacésped en la nube de Robomow, en segundos (un minuto como mínimo)."
       },
       "required": false,
       "default": 300,
@@ -85,95 +105,703 @@
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "description": {
+        "en": "Log in to Robomow and list the mowers of the account.",
+        "fr": "Se connecte à Robomow et liste les tondeuses du compte.",
+        "de": "Meldet sich bei Robomow an und listet die Mäher des Kontos auf.",
+        "es": "Inicia sesión en Robomow y enumera los cortacéspedes de la cuenta."
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "mower_state_changed",
+      "label": {
+        "en": "Mower activity changed",
+        "fr": "Activité de la tondeuse modifiée",
+        "de": "Aktivität des Mähers geändert",
+        "es": "Actividad del cortacésped cambiada"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The mower started mowing, went back to its base, stopped...",
+        "fr": "La tondeuse a commencé à tondre, est rentrée à sa base, s'est arrêtée...",
+        "de": "Der Mäher hat zu mähen begonnen, ist zur Station zurückgekehrt, hat angehalten...",
+        "es": "El cortacésped empezó a cortar, volvió a su base, se detuvo..."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Mower",
+            "fr": "Tondeuse",
+            "de": "Mäher",
+            "es": "Cortacésped"
+          }
         },
         {
-          "key": "target",
+          "key": "state",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "New activity",
+            "fr": "Nouvelle activité",
+            "de": "Neue Aktivität",
+            "es": "Nueva actividad"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "idle",
+              "label": {
+                "en": "Idle",
+                "fr": "Inactive",
+                "de": "Inaktiv",
+                "es": "Inactivo"
+              }
+            },
+            {
+              "value": "charging",
+              "label": {
+                "en": "Charging",
+                "fr": "En charge",
+                "de": "Lädt",
+                "es": "Cargando"
+              }
+            },
+            {
+              "value": "docked",
+              "label": {
+                "en": "In its base",
+                "fr": "Sur sa base",
+                "de": "In der Station",
+                "es": "En su base"
+              }
+            },
+            {
+              "value": "returning",
+              "label": {
+                "en": "Returning to base",
+                "fr": "Retour à la base",
+                "de": "Rückkehr zur Station",
+                "es": "Volviendo a la base"
+              }
+            },
+            {
+              "value": "mowing",
+              "label": {
+                "en": "Mowing",
+                "fr": "Tonte",
+                "de": "Mäht",
+                "es": "Cortando"
+              }
+            },
+            {
+              "value": "edge_mowing",
+              "label": {
+                "en": "Mowing the edge",
+                "fr": "Tonte des bordures",
+                "de": "Mäht die Kante",
+                "es": "Cortando el borde"
+              }
+            },
+            {
+              "value": "error",
+              "label": {
+                "en": "Error",
+                "fr": "Erreur",
+                "de": "Fehler",
+                "es": "Error"
+              }
+            },
+            {
+              "value": "paused",
+              "label": {
+                "en": "Paused",
+                "fr": "En pause",
+                "de": "Pausiert",
+                "es": "En pausa"
+              }
+            },
+            {
+              "value": "unknown",
+              "label": {
+                "en": "Unknown",
+                "fr": "Inconnu",
+                "de": "Unbekannt",
+                "es": "Desconocido"
+              }
+            }
+          ]
+        },
+        {
+          "key": "previous_state",
+          "type": "multi_select",
+          "label": {
+            "en": "Previous activity",
+            "fr": "Activité précédente",
+            "de": "Vorherige Aktivität",
+            "es": "Actividad anterior"
+          },
+          "options": [
+            {
+              "value": "idle",
+              "label": {
+                "en": "Idle",
+                "fr": "Inactive",
+                "de": "Inaktiv",
+                "es": "Inactivo"
+              }
+            },
+            {
+              "value": "charging",
+              "label": {
+                "en": "Charging",
+                "fr": "En charge",
+                "de": "Lädt",
+                "es": "Cargando"
+              }
+            },
+            {
+              "value": "docked",
+              "label": {
+                "en": "In its base",
+                "fr": "Sur sa base",
+                "de": "In der Station",
+                "es": "En su base"
+              }
+            },
+            {
+              "value": "returning",
+              "label": {
+                "en": "Returning to base",
+                "fr": "Retour à la base",
+                "de": "Rückkehr zur Station",
+                "es": "Volviendo a la base"
+              }
+            },
+            {
+              "value": "mowing",
+              "label": {
+                "en": "Mowing",
+                "fr": "Tonte",
+                "de": "Mäht",
+                "es": "Cortando"
+              }
+            },
+            {
+              "value": "edge_mowing",
+              "label": {
+                "en": "Mowing the edge",
+                "fr": "Tonte des bordures",
+                "de": "Mäht die Kante",
+                "es": "Cortando el borde"
+              }
+            },
+            {
+              "value": "error",
+              "label": {
+                "en": "Error",
+                "fr": "Erreur",
+                "de": "Fehler",
+                "es": "Error"
+              }
+            },
+            {
+              "value": "paused",
+              "label": {
+                "en": "Paused",
+                "fr": "En pause",
+                "de": "Pausiert",
+                "es": "En pausa"
+              }
+            },
+            {
+              "value": "unknown",
+              "label": {
+                "en": "Unknown",
+                "fr": "Inconnu",
+                "de": "Unbekannt",
+                "es": "Desconocido"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "state",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "New activity",
+            "fr": "Nouvelle activité",
+            "de": "Neue Aktivität",
+            "es": "Nueva actividad"
+          }
+        },
+        {
+          "key": "previous_state",
+          "type": "string",
+          "label": {
+            "en": "Previous activity",
+            "fr": "Activité précédente",
+            "de": "Vorherige Aktivität",
+            "es": "Actividad anterior"
+          }
+        },
+        {
+          "key": "battery",
+          "type": "number",
+          "label": {
+            "en": "Battery (%)",
+            "fr": "Batterie (%)",
+            "de": "Akku (%)",
+            "es": "Batería (%)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "mower_problem",
+      "label": {
+        "en": "Mower problem",
+        "fr": "Problème de la tondeuse",
+        "de": "Problem des Mähers",
+        "es": "Problema del cortacésped"
+      },
+      "description": {
+        "en": "The mower is stuck, lost the wire signal or reports a failure.",
+        "fr": "La tondeuse est bloquée, a perdu le signal du fil ou signale une panne.",
+        "de": "Der Mäher steckt fest, hat das Drahtsignal verloren oder meldet eine Störung.",
+        "es": "El cortacésped está atascado, perdió la señal del cable o informa de una avería."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Mower",
+            "fr": "Tondeuse",
+            "de": "Mäher",
+            "es": "Cortacésped"
+          }
+        },
+        {
+          "key": "reason",
+          "type": "multi_select",
+          "label": {
+            "en": "Problem",
+            "fr": "Problème",
+            "de": "Problem",
+            "es": "Problema"
+          },
+          "options": [
+            {
+              "value": "stuck",
+              "label": {
+                "en": "Stuck / fault",
+                "fr": "Bloquée / panne",
+                "de": "Festgefahren / Störung",
+                "es": "Atascado / avería"
+              }
+            },
+            {
+              "value": "no_wire_signal",
+              "label": {
+                "en": "No wire signal",
+                "fr": "Pas de signal du fil",
+                "de": "Kein Drahtsignal",
+                "es": "Sin señal del cable"
+              }
+            },
+            {
+              "value": "system_failure",
+              "label": {
+                "en": "System failure",
+                "fr": "Défaillance système",
+                "de": "Systemfehler",
+                "es": "Fallo del sistema"
+              }
+            },
+            {
+              "value": "error",
+              "label": {
+                "en": "Other error",
+                "fr": "Autre erreur",
+                "de": "Anderer Fehler",
+                "es": "Otro error"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "reason",
+          "type": "string",
+          "label": {
+            "en": "Problem",
+            "fr": "Problème",
+            "de": "Problem",
+            "es": "Problema"
+          }
+        },
+        {
+          "key": "code",
+          "type": "number",
+          "label": {
+            "en": "Robomow code",
+            "fr": "Code Robomow",
+            "de": "Robomow-Code",
+            "es": "Código Robomow"
+          }
+        },
+        {
+          "key": "state",
+          "type": "string",
+          "label": {
+            "en": "Activity",
+            "fr": "Activité",
+            "de": "Aktivität",
+            "es": "Actividad"
+          }
+        },
+        {
+          "key": "battery",
+          "type": "number",
+          "label": {
+            "en": "Battery (%)",
+            "fr": "Batterie (%)",
+            "de": "Akku (%)",
+            "es": "Batería (%)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "cloud_connection_lost",
+      "label": {
+        "en": "Robomow cloud unreachable",
+        "fr": "Cloud Robomow injoignable",
+        "de": "Robomow-Cloud nicht erreichbar",
+        "es": "Nube de Robomow inaccesible"
+      },
+      "description": {
+        "en": "The mowers can no longer be read: Robomow refused the account or cannot be reached.",
+        "fr": "Les tondeuses ne peuvent plus être lues : Robomow refuse le compte ou est injoignable.",
+        "de": "Die Mäher können nicht mehr gelesen werden: Robomow lehnt das Konto ab oder ist nicht erreichbar.",
+        "es": "Ya no se pueden leer los cortacéspedes: Robomow rechaza la cuenta o no está accesible."
+      },
+      "fields": [
+        {
+          "key": "reason",
+          "type": "multi_select",
+          "label": {
+            "en": "Reason",
+            "fr": "Raison",
+            "de": "Grund",
+            "es": "Motivo"
+          },
+          "options": [
+            {
+              "value": "authentication",
+              "label": {
+                "en": "Account refused",
+                "fr": "Compte refusé",
+                "de": "Konto abgelehnt",
+                "es": "Cuenta rechazada"
+              }
+            },
+            {
+              "value": "network",
+              "label": {
+                "en": "Cloud unreachable",
+                "fr": "Cloud injoignable",
+                "de": "Cloud nicht erreichbar",
+                "es": "Nube inaccesible"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "reason",
+          "type": "string",
+          "label": {
+            "en": "Reason",
+            "fr": "Raison",
+            "de": "Grund",
+            "es": "Motivo"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "start_mowing",
+      "label": {
+        "en": "Start mowing",
+        "fr": "Lancer la tonte",
+        "de": "Mähen starten",
+        "es": "Iniciar el corte"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Send the mower out to mow.",
+        "fr": "Envoie la tondeuse tondre.",
+        "de": "Schickt den Mäher zum Mähen.",
+        "es": "Envía el cortacésped a cortar."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "label": {
+            "en": "Mower",
+            "fr": "Tondeuse",
+            "de": "Mäher",
+            "es": "Cortacésped"
+          },
+          "description": {
+            "en": "Leave empty when the account has a single mower.",
+            "fr": "Laissez vide si le compte n'a qu'une tondeuse.",
+            "de": "Leer lassen, wenn das Konto nur einen Mäher hat.",
+            "es": "Déjelo vacío si la cuenta tiene un solo cortacésped."
+          }
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "sent",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Command sent",
+            "fr": "Commande envoyée",
+            "de": "Befehl gesendet",
+            "es": "Orden enviada"
+          }
+        }
+      ]
+    },
+    {
+      "key": "stop_mowing",
+      "label": {
+        "en": "Stop the mower",
+        "fr": "Arrêter la tondeuse",
+        "de": "Mäher stoppen",
+        "es": "Detener el cortacésped"
+      },
+      "description": {
+        "en": "Stop the mower where it is.",
+        "fr": "Arrête la tondeuse là où elle est.",
+        "de": "Hält den Mäher an, wo er ist.",
+        "es": "Detiene el cortacésped donde está."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Mower",
+            "fr": "Tondeuse",
+            "de": "Mäher",
+            "es": "Cortacésped"
+          },
+          "description": {
+            "en": "Leave empty when the account has a single mower.",
+            "fr": "Laissez vide si le compte n'a qu'une tondeuse.",
+            "de": "Leer lassen, wenn das Konto nur einen Mäher hat.",
+            "es": "Déjelo vacío si la cuenta tiene un solo cortacésped."
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "sent",
+          "type": "boolean",
+          "label": {
+            "en": "Command sent",
+            "fr": "Commande envoyée",
+            "de": "Befehl gesendet",
+            "es": "Orden enviada"
+          }
+        }
+      ]
+    },
+    {
+      "key": "return_to_base",
+      "label": {
+        "en": "Return to base",
+        "fr": "Retour à la base",
+        "de": "Zur Station zurückkehren",
+        "es": "Volver a la base"
+      },
+      "description": {
+        "en": "Send the mower back to its charging base.",
+        "fr": "Renvoie la tondeuse à sa base de charge.",
+        "de": "Schickt den Mäher zurück zur Ladestation.",
+        "es": "Envía el cortacésped de vuelta a su base de carga."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Mower",
+            "fr": "Tondeuse",
+            "de": "Mäher",
+            "es": "Cortacésped"
+          },
+          "description": {
+            "en": "Leave empty when the account has a single mower.",
+            "fr": "Laissez vide si le compte n'a qu'une tondeuse.",
+            "de": "Leer lassen, wenn das Konto nur einen Mäher hat.",
+            "es": "Déjelo vacío si la cuenta tiene un solo cortacésped."
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "sent",
+          "type": "boolean",
+          "label": {
+            "en": "Command sent",
+            "fr": "Commande envoyée",
+            "de": "Befehl gesendet",
+            "es": "Orden enviada"
+          }
+        }
+      ]
+    },
+    {
+      "key": "get_status",
+      "label": {
+        "en": "Read the mower status",
+        "fr": "Lire l'état de la tondeuse",
+        "de": "Status des Mähers lesen",
+        "es": "Leer el estado del cortacésped"
+      },
+      "description": {
+        "en": "Read the mower now, for the following actions of the scene.",
+        "fr": "Lit la tondeuse maintenant, pour les actions suivantes de la scène.",
+        "de": "Liest den Mäher jetzt, für die folgenden Aktionen der Szene.",
+        "es": "Lee el cortacésped ahora, para las siguientes acciones de la escena."
+      },
+      "timeout_seconds": 30,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Mower",
+            "fr": "Tondeuse",
+            "de": "Mäher",
+            "es": "Cortacésped"
+          },
+          "description": {
+            "en": "Leave empty when the account has a single mower.",
+            "fr": "Laissez vide si le compte n'a qu'une tondeuse.",
+            "de": "Leer lassen, wenn das Konto nur einen Mäher hat.",
+            "es": "Déjelo vacío si la cuenta tiene un solo cortacésped."
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "state",
+          "type": "string",
+          "label": {
+            "en": "Activity",
+            "fr": "Activité",
+            "de": "Aktivität",
+            "es": "Actividad"
+          }
+        },
+        {
+          "key": "mowing",
+          "type": "boolean",
+          "label": {
+            "en": "Mowing",
+            "fr": "En train de tondre",
+            "de": "Mäht gerade",
+            "es": "Cortando"
+          }
+        },
+        {
+          "key": "battery",
+          "type": "number",
+          "label": {
+            "en": "Battery (%)",
+            "fr": "Batterie (%)",
+            "de": "Akku (%)",
+            "es": "Batería (%)"
+          }
+        },
+        {
+          "key": "stop_reason",
+          "type": "string",
+          "label": {
+            "en": "Last stop reason",
+            "fr": "Dernière cause d'arrêt",
+            "de": "Letzter Stoppgrund",
+            "es": "Último motivo de parada"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "mower_status",
+      "label": {
+        "en": "Robomow mower",
+        "fr": "Tondeuse Robomow",
+        "de": "Robomow-Mäher",
+        "es": "Cortacésped Robomow"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Battery, activity, last stop reason and next mowing, with start, stop and return buttons.",
+        "fr": "Batterie, activité, dernière cause d'arrêt et prochaine tonte, avec boutons tondre, arrêter, retour.",
+        "de": "Akku, Aktivität, letzter Stoppgrund und nächstes Mähen, mit Tasten Mähen, Stoppen, Zurück.",
+        "es": "Batería, actividad, último motivo de parada y próximo corte, con botones cortar, parar y volver."
+      },
+      "icon": "scissors",
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Mower",
+            "fr": "Tondeuse",
+            "de": "Mäher",
+            "es": "Cortacésped"
+          },
+          "description": {
+            "en": "Leave empty when the account has a single mower.",
+            "fr": "Laissez vide si le compte n'a qu'une tondeuse.",
+            "de": "Leer lassen, wenn das Konto nur einen Mäher hat.",
+            "es": "Déjelo vacío si la cuenta tiene un solo cortacésped."
+          }
+        }
+      ],
+      "action_timeout_seconds": 30
     }
   ]
 }
