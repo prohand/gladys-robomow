@@ -1,16 +1,18 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Robomow",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Robots tondeuses Robomow",
+    "fr": "Intégration Robomow pour Gladys Assistant.",
+    "de": "Robomow-Integration für Gladys Assistant.",
+    "es": "Integración de Robomow para Gladys Assistant."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/prohand/gladys-robomow:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
+  "cover_image": "https://raw.githubusercontent.com/prohand/gladys-robomow/main/cover.png",
+  "categories": ["appliances"],
   "transports": ["local", "cloud"],
   "config_schema": [
     {
