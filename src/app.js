@@ -80,13 +80,19 @@ export function createApp(gladys, { createClient } = {}) {
   });
 
   // --- Connection lifecycle --------------------------------------------------
-  gladys.on('connected', async () => {
-    service.configure(await gladys.getConfig());
+  // Nobody awaits this listener: an error escaping it would stop the container.
+  // When Gladys refuses the read, the SDK still holds the configuration it read
+  // just before emitting 'connected'.
+  const onConnected = async () => {
+    service.configure(await gladys.getConfig().catch(() => gladys.config));
     await publishMowers();
     // The nudges sent while the socket was down were dropped: re-sync the
     // open dashboards.
     refreshWidgets(gladys);
-  });
+  };
+  gladys.on('connected', () =>
+    onConnected().catch((err) => logger.error(`Start failed: ${err.message}`)),
+  );
 
   return service;
 }
